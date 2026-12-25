@@ -22,6 +22,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
+from . import regeneration
 from .const import DOMAIN
 from .entity import MyIquaEntity
 
@@ -91,7 +92,24 @@ async def async_setup_entry(
         MyIquaDateSensor(coordinator, entry, "out_of_salt_date",
                          "Out of salt date", "out_of_salt_estimate_days", 1)
     )
+    entities.append(MyIquaRegenerationRemaining(coordinator, entry))
     async_add_entities(entities)
+
+
+class MyIquaRegenerationRemaining(MyIquaEntity, SensorEntity):
+    """Minutes left in the running regeneration (0 when none is running)."""
+
+    _attr_name = "Regeneration time remaining"
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_icon = "mdi:timer-sand"
+
+    def __init__(self, coordinator, entry) -> None:
+        super().__init__(coordinator, entry, "regeneration_minutes_remaining")
+
+    @property
+    def native_value(self) -> int | None:
+        return regeneration.minutes_remaining(self.coordinator.data)
 
 
 class MyIquaSensor(MyIquaEntity, SensorEntity):

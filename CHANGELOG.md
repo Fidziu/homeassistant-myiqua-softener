@@ -3,6 +3,16 @@
 All notable changes to the MyIqua Water Softener integration.
 Format loosely follows [Keep a Changelog]. Dates are ISO (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Added
+- **Regenerating** binary sensor: on while the softener is regenerating, with
+  the raw cloud state (`ready`, `scheduled`, …) in the `status` attribute.
+- **Regeneration time remaining** sensor (minutes, 0 when none is running).
+- Both read `enriched_data.water_treatment` from the existing poll. Only if the
+  status is missing there, `GET /devices/{id}/enriched-data` is requested too;
+  a failure of that extra request never fails the update.
+
 ## [0.2.2] — 2026-10-23
 
 ### Added

@@ -33,11 +33,13 @@ on-demand live WebSocket).
 - Water used today (L), Average daily use (L), Treated water available (L), Total water used (L)
 - Current water flow (L/min)
 - Salt level (%), Out-of-salt in (days) + Out-of-salt date, Days since last regeneration + Last regeneration date, Total regenerations
+- Regeneration time remaining (min; 0 when none is running)
 - Water hardness (gpg), Days in operation, WiFi signal (dBm)
 
 **Binary sensors (alerts)** — flags reported by the device
 - Leak / continuous-flow alert (device's own continuous-flow monitor)
 - Low salt, Excessive water use, Shutoff valve, Resin, Error, Online
+- Regenerating: on while a regeneration is running (raw cloud state in the `status` attribute)
 
 **Button**
 - Start regeneration (`PUT /command {function:"regenerate", action:"regenerate"}`)
@@ -60,6 +62,7 @@ HA Energy dashboard**.
 | Base URL | `https://api.myiquaapp.com/v1` |
 | Auth | `POST /auth/login {email,password}` → `access_token` (JWT, ~24 h) + `refresh_token`. Sent as `Authorization: Bearer …`. On a 401 we re-login. |
 | Poll data | `GET /devices/{id}/detail-or-summary` → `device.properties` (each property has `value` and, for volumes/flow, a `converted_value` already in litres / L·min⁻¹). |
+| Regeneration status | `device.enriched_data.water_treatment.recharge` in the same poll response. If it is missing there, one extra `GET /devices/{id}/enriched-data` per poll. |
 | Discovery | `GET /devices` at config time → first softener is auto-selected (config flow only asks for e-mail + password). |
 | Live | `GET /devices/{id}/live` → `{websocket_uri}` → connect `wss://api.myiquaapp.com{uri}` (token in `?p=`). Server pushes JSON frames `{"name":<prop>,"type":"property","value":N,"converted_property":{…}}`. Opening the socket sets `app_active=true`, which makes the device stream. |
 | Commands | `PUT /devices/{id}/command {function, action}` (regenerate / schedule / cancel). |
@@ -93,8 +96,9 @@ myiqua_softener/
 ├── coordinator.py     # DataUpdateCoordinator (5 min), config_entry-aware
 ├── config_flow.py     # email+password, auto-discovers the device
 ├── entity.py          # base entity: DeviceInfo + property reader
-├── sensor.py          # 14 sensors (+2 derived date sensors)
-├── binary_sensor.py   # 7 alert/connectivity binary sensors
+├── regeneration.py    # reads the regeneration status from the enriched data
+├── sensor.py          # 15 sensors (incl. 2 derived date sensors)
+├── binary_sensor.py   # 7 alert/connectivity binary sensors + Regenerating
 ├── button.py          # Start regeneration
 ├── switch.py          # On-demand live WebSocket ("Live view")
 ├── const.py

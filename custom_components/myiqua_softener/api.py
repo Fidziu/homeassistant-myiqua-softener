@@ -81,6 +81,10 @@ class IquaApiAsync:
         data = await self._request(f"/devices/{self._device_id}/detail-or-summary")
         return data["device"]
 
+    async def async_get_enriched_data(self) -> dict:
+        """Return the enriched data (holds the regeneration status)."""
+        return await self._request(f"/devices/{self._device_id}/enriched-data")
+
     async def async_get_live_ws_url(self) -> str:
         """Return the full wss:// URL for the live property stream."""
         data = await self._request(f"/devices/{self._device_id}/live")
