@@ -8,6 +8,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from . import regeneration
 from .api import IquaApiAsync, IquaAuthError
 from .const import (
     AUTH_FAILURE_MIN_COUNT,
@@ -78,4 +79,10 @@ class MyIquaSoftenerDataUpdateCoordinator(DataUpdateCoordinator):
         except Exception as err:
             raise UpdateFailed(f"MyIqua communication error: {err}") from err
         self._auth_streak.update(count=0, since=None)
+        if not regeneration.has_status(data):
+            # Optional extra: must never break the main update.
+            try:
+                data["enriched_data"] = await self.api.async_get_enriched_data()
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("MyIqua: no regeneration status: %s", err)
         return data

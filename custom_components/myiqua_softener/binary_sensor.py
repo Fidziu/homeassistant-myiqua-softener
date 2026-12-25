@@ -16,6 +16,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from . import regeneration
 from .const import DOMAIN
 from .entity import MyIquaEntity
 
@@ -53,7 +54,30 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities(MyIquaBinarySensor(coordinator, entry, spec) for spec in ALERTS)
+    entities: list[BinarySensorEntity] = [
+        MyIquaBinarySensor(coordinator, entry, spec) for spec in ALERTS
+    ]
+    entities.append(MyIquaRegeneratingSensor(coordinator, entry))
+    async_add_entities(entities)
+
+
+class MyIquaRegeneratingSensor(MyIquaEntity, BinarySensorEntity):
+    """On while the softener is regenerating."""
+
+    _attr_name = "Regenerating"
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+    _attr_icon = "mdi:autorenew"
+
+    def __init__(self, coordinator, entry) -> None:
+        super().__init__(coordinator, entry, "is_regenerating")
+
+    @property
+    def is_on(self) -> bool | None:
+        return regeneration.is_regenerating(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {"status": regeneration.status(self.coordinator.data)}
 
 
 class MyIquaBinarySensor(MyIquaEntity, BinarySensorEntity):
